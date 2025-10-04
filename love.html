@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>I LOVE YOU NUZHAT</title>
+  <style>
+    :root{--bg:#0f1724;--accent:#ff6b8a;--text:#fff}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+    body{background: radial-gradient(circle at 10% 10%, rgba(255,107,138,0.06), transparent 10%),
+                 radial-gradient(circle at 90% 90%, rgba(99,102,241,0.06), transparent 10%),
+                 var(--bg);color:var(--text);display:flex;align-items:center;justify-content:center}
+    .card{width:100%;max-width:900px;margin:24px;padding:32px;border-radius:20px;box-shadow:0 10px 30px rgba(2,6,23,0.6);position:relative;overflow:hidden}
+
+    /* big heart */
+    .heart-wrap{display:flex;flex-direction:column;align-items:center;gap:20px}
+    .heart{width:180px;height:160px;position:relative;transform:scale(0.9);animation:pop 1s cubic-bezier(.2,.9,.2,1);}
+    .heart:before,.heart:after{content:'';position:absolute;left:50%;top:20px;width:90px;height:140px;background:linear-gradient(180deg,var(--accent),#ff2d6f);border-radius:50px 50px 0 0;transform-origin:0 100%;}
+    .heart:before{transform:translateX(-50%) rotate(-45deg);border-top-left-radius:60px;border-top-right-radius:40px}
+    .heart:after{transform:translateX(-50%) rotate(45deg);border-top-right-radius:60px;border-top-left-radius:40px}
+    .heart-shadow{position:absolute;left:50%;transform:translateX(-50%);bottom:-10px;width:220px;height:40px;filter:blur(18px);opacity:0.25;background:linear-gradient(90deg,rgba(255,107,138,0.12),rgba(99,102,241,0.06));border-radius:50%}
+
+    @keyframes pop{0%{transform:scale(.1);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+    /* typed message */
+    .message{font-size:36px;text-align:center;letter-spacing:2px;white-space:nowrap;overflow:hidden;border-right:3px solid rgba(255,255,255,0.8);width:0;max-width:100%;}
+    .message.done{border-right:0}
+    .sub{font-size:16px;opacity:0.9;text-align:center;margin-top:6px}
+
+    /* confetti canvas sits on top */
+    canvas.confetti{position:absolute;inset:0;pointer-events:none}
+
+    /* small footer button */
+    .controls{display:flex;gap:10px;justify-content:center;margin-top:18px}
+    .btn{background:transparent;color:var(--text);border:1px solid rgba(255,255,255,0.08);padding:10px 16px;border-radius:999px;cursor:pointer;font-weight:600}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#8b5cf6);border:0;color:white}
+
+    @media (max-width:520px){.heart{width:120px;height:110px}.message{font-size:24px}}
+  </style>
+</head>
+<body>
+  <div class="card" role="main" aria-label="special message">
+    <canvas class="confetti" id="confetti"></canvas>
+    <div class="heart-wrap">
+      <div class="heart" aria-hidden="true"></div>
+      <div class="heart-shadow" aria-hidden="true"></div>
+
+      <div>
+        <div id="type" class="message" aria-live="polite"></div>
+        <div class="sub">Click the heart or tap the button for a little surprise 💌</div>
+      </div>
+
+      <div class="controls">
+        <button id="replay" class="btn">Replay</button>
+        <button id="toggleMusic" class="btn primary">Play soft music</button>
+      </div>
+    </div>
+
+    <!-- hidden audio: user can choose to play -->
+    <audio id="music" loop preload="none">
+      <source src="https://cdn.jsdelivr.net/gh/anars/blank-audio@master/5-seconds-of-silence.mp3" type="audio/mpeg">
+      <!-- fallback silence if external blocked -->
+    </audio>
+
+  </div>
+
+  <script>
+    // MESSAGE to show
+    const MESSAGE = 'I LOVE YOU NUZHAT';
+
+    // Typing effect
+    const el = document.getElementById('type');
+    function typeText(text, speed=70){
+      el.textContent = '';
+      el.style.width = '0ch';
+      el.classList.remove('done');
+      let i=0; 
+      const step = setInterval(()=>{
+        i++;
+        el.textContent = text.slice(0,i);
+        el.style.width = (i+2) + 'ch';
+        if(i>=text.length){ clearInterval(step); el.classList.add('done'); }
+      }, speed);
+    }
+
+    // Simple confetti particles
+    const canvas = document.getElementById('confetti');
+    const ctx = canvas.getContext('2d');
+    let W, H, particles = [];
+
+    function resize(){ W = canvas.width = canvas.clientWidth; H = canvas.height = canvas.clientHeight; }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function rand(min,max){ return Math.random()*(max-min)+min }
+    function createParticles(count=80){ particles = []; const colors = ['#ff6b8a','#ffd166','#8b5cf6','#60a5fa','#34d399'];
+      for(let i=0;i<count;i++){
+        particles.push({
+          x: rand(0,W), y: rand(-H,0), vx: rand(-1.5,1.5), vy: rand(1,4), size: rand(6,14), color: colors[Math.floor(rand(0,colors.length))], rot: rand(0,360), vr: rand(-6,6)
+        });
+      }
+    }
+
+    function updateAndDraw(){ ctx.clearRect(0,0,W,H);
+      for(let p of particles){ p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        p.vy += 0.02; // gravity
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+        ctx.fillStyle = p.color; ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.6);
+        ctx.restore();
+      }
+      particles = particles.filter(p => p.y < H+40);
+      if(particles.length) requestAnimationFrame(updateAndDraw);
+    }
+
+    function burst(){ createParticles(140); updateAndDraw(); }
+
+    // Heart click triggers
+    const heart = document.querySelector('.heart');
+    heart.addEventListener('click', ()=>{ burst(); typeText(MESSAGE,55); pulseHeart(); });
+
+    // Replay button
+    document.getElementById('replay').addEventListener('click', ()=>{ burst(); typeText(MESSAGE,55); pulseHeart(); });
+
+    // Heart pulse animation
+    function pulseHeart(){ heart.animate([
+      { transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)'}
+    ], { duration: 700, easing: 'cubic-bezier(.2,.9,.2,1)' }); }
+
+    // autoplay the magic once when page loads (so when she clicks the link the effect shows)
+    window.addEventListener('load', ()=>{ setTimeout(()=>{ burst(); typeText(MESSAGE,65); pulseHeart(); }, 350); });
+
+    // Small music toggle (user must click to allow play on many browsers)
+    const music = document.getElementById('music');
+    const toggleMusic = document.getElementById('toggleMusic');
+    let musicOn = false;
+    toggleMusic.addEventListener('click', async ()=>{
+      try{
+        if(!musicOn){ await music.play(); musicOn=true; toggleMusic.textContent='Pause music'; }
+        else{ music.pause(); musicOn=false; toggleMusic.textContent='Play soft music'; }
+      }catch(e){ alert('Browser prevented autoplay. Please tap the button again.'); }
+    });
+
+    // Accessibility: allow space/enter on heart when focused
+    heart.setAttribute('tabindex','0');
+    heart.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); heart.click(); }});
+
+    // If the card is opened as a file link, some browsers block external audio — audio is optional.
+  </script>
+</body>
+</html>
